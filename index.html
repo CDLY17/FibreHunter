@@ -282,7 +282,7 @@ ol.worlds b{color:var(--hazard);font-weight:normal}
         <dt><span class="sw" style="background:#ff4fa0"></span>Removal monster</dt><dd>Two hits up close or one thrown · 250</dd>
         <dt><span class="sw" style="background:#9cc3e6"></span>Bystanders</dt><dd>Leave them alone. Hitting one costs 200.</dd>
         <dt><span class="sw" style="background:#38e0ff"></span>Scuba mask</dt><dd>5 seconds of immunity. Anything hostile you touch is destroyed.</dd>
-        <dt><span class="sw" style="background:#c8b07a"></span>Soil sample</dt><dd>Geoscientist only. On rural, Wellington and industrial sites, look for a dug-up mound with an orange peg. Stand on it and hold X to auger up a 500-point soil sample. Their thrown auger bits go through one target and hit a second, and Wellington's southerly can't push them around.</dd><dt><span class="sw" style="background:#84bd41"></span>Site audit</dt><dd>The SQN auditor runs out to meet you early on the first site of every world. Answer right for +10% on that site's points, wrong for −10%. In worlds 3 to 5 a right answer also gives a scuba mask or Super Vacuum until halfway.</dd><dt><span class="sw" style="background:#5bd17a"></span>Continue</dt><dd>Once a game, when you run out of lives, answer a harder awareness question correctly for 3 extra lives.</dd>
+        <dt><span class="sw" style="background:#c8b07a"></span>Soil sample</dt><dd>Geoscientist only. On rural, Wellington and industrial sites, look for a dug-up mound with an orange peg. Stand on it and hold X to auger up a 500-point soil sample. Their thrown auger bits go through one target and hit a second, and Wellington's southerly can't push them around.</dd><dt><span class="sw" style="background:#84bd41"></span>Site audit</dt><dd>The SQN auditor runs out to meet you early on the first site of every world. Answer right for +10% on that site's points, wrong for −10%. In worlds 3 to 5 a right answer also gives a scuba mask or Super Vacuum until halfway.</dd><dt><span class="sw" style="background:#e6e2d6"></span>Lap 2</dt><dd>Beat the world 5 boss and the game goes round again. From lap 2 the removal crews move faster and half of them carry flock cannons that fire clumps of loose asbestos flock. Dodge them, stab or throw at them, or wear a scuba mask. The scoreboard shows which lap you reached.</dd><dt><span class="sw" style="background:#5bd17a"></span>Continue</dt><dd>Once a game, when you run out of lives, answer a harder awareness question correctly for 3 extra lives.</dd>
         <dt><span class="sw" style="background:#ff3b4f"></span>Lives</dt><dd>Start with 4. A perfect site (no asbestos missed, no lives lost) earns an extra life, up to 5.</dd>
         <dt><span class="sw" style="background:#ff7a1a"></span>Tool pickup</dt><dd>+5 chisels, hammers, sprays or auger bits. Stockpile up to 20, and you start each site with none.</dd>
       </dl>
@@ -585,7 +585,7 @@ function genLevel(){
   auditRun=null;if(runVariants&&stageN()===1)auditPlan={x:levelLen*(0.11+rnd()*0.08),power:worldIdx()>=2};
   mult=1;cheatUsed=false;lostLife=false;lvlFrames=0;shed=null;cavs=[];siteStartScore=score;labBonus=0;props=[{kind:'sqnsign',x:150}];mesoT=0;mesoAt=rnd()<MESO_CHANCE?RIr(1200,3600):-1;
   camX=0;windT=0;darkT=0;spawn={drop:220,debris:260,ammo:400};
-  banner={t:160,big:(worldIdx()+1)+'-'+st+'  '+WD.name,small:bossLvl?'Boss at the end of this site':(st===1&&lp>0?'Loop '+(lp+1)+': tougher crews':'Clear the site, reach the decon unit')};
+  banner={t:160,big:(worldIdx()+1)+'-'+st+'  '+WD.name,small:bossLvl?'Boss at the end of this site':(st===1&&lp>0?'LAP '+(lp+1)+': faster crews with flock cannons!':'Clear the site, reach the decon unit')};
   siteExtras();
   if(perfectPrev){p.vac=VAC_FRAMES;perfectPrev=false;banner.small='Perfect last site: you start with a SUPER VACUUM';setTimeout(()=>sfx.vac(),300)}
   playSong('lvl'+level,1000+level*31,WD.music.mode,WD.music.bpm+lp*4,false);
@@ -661,8 +661,14 @@ function drawSoils(){if(role!=='geo')return;for(const o of soils){if(o.done)cont
   rect(X+2,Y-3,14,3,'#7a5432');rect(X+4,Y-5,10,2,'#8d6440');rect(X+6,Y-6,6,1,'#9c7450');rect(X+5,Y-4,1,1,'#c9b89a');rect(X+11,Y-3,1,1,'#c9b89a');
   rect(X+15,Y-15,1,12,'#d9d9d9');rect(X+16,Y-15,5,4,frameN%40<20?'#ff7a1a':'#ff9a4a');
   if(o.prog>0){rect(X-1,Y-26,20,3,'#1b1b24');rect(X,Y-25,Math.round(18*o.prog/SOIL_DIG),1,'#c8b07a')}}}
+const lapN=()=>loopN()+1;
+function armCrews(){if(loopN()<1)return;let k=0;for(const e of enemies)if(e.type==='mon'){e.vx*=1.25;if(k++%2===0){e.cannon=true;e.ct=90+(k*37)%120}}}
+function fireFlock(e){const d=Math.sign(p.x-e.x)||1;e.vx=d*Math.abs(e.vx);e.ct=150+(e.t*7)%90;
+  hazards.push({kind:'flock',x:e.x+(d>0?16:-8),y:e.y+6,w:8,h:6,vx:d*(1.8+loopN()*0.2),vy:-0.1,life:170,hittable:true,ph:e.t%6});
+  sfx.throw();for(let i=0;i<5;i++)parts.push({x:e.x+(d>0?18:-4),y:e.y+7,vx:d*(0.4+rnd()),vy:(rnd()-0.5)*0.6,t:16,col:'#e6e2d6',g:0})}
 function siteExtras(){
   placeSoils();
+  armCrews();
   const r=mulberry(levelSeed()+424242),codes=EXTRA_ASB[(level-1)%EXTRA_ASB.length]||'';
   for(const c of codes){for(let tries=0;tries<200;tries++){const x=260+Math.floor(r()*(levelLen-360));if(groundFreeX(x,14,10)){enemies.push({type:'asb',kind:EXTRA_KIND[c],x,y:GY-10,w:14,h:10,hp:1,t:Math.floor(r()*60),flash:0});break}}}
   // Deadly Dust boards outside some shops (fixed per layout)
@@ -913,7 +919,7 @@ function auditKey(e){
 }
 function settleAudit(){if(!siteAudit||shed)return 0;const earned=score-siteStartScore;const adj=Math.round(Math.max(0,earned)*AUDIT_PCT)*siteAudit;score=Math.max(0,score+adj);siteAudit=0;return adj}
 function gameOver(){if(!contUsed&&!shed){contUsed=true;openAudit(true);return}endGame()}
-function endGame(){settleAudit();lastRun={score:Math.floor(score),code:ROLES[role].code,reached:reachedBase(),world:WD.name,tag:cleanTag(LS.get('fhTag')||''),team:cleanTeam(LS.get('fhTeam')||'')};LS.set('fhLastRun',JSON.stringify(lastRun));state='over';sfx.over();saveHi();playSong('title',7,'major',120,false);openPost(deathCause||'GAME OVER')}
+function endGame(){settleAudit();lastRun={score:Math.floor(score),code:ROLES[role].code,reached:reachedBase()+(loopN()?' LAP '+lapN():''),world:WD.name,tag:cleanTag(LS.get('fhTag')||''),team:cleanTeam(LS.get('fhTeam')||'')};LS.set('fhLastRun',JSON.stringify(lastRun));state='over';sfx.over();saveHi();playSong('title',7,'major',120,false);openPost(deathCause||'GAME OVER')}
 
 /* ================= boss ================= */
 function startBoss(){
@@ -1025,6 +1031,7 @@ function update(){
     if(e.type==='asb'&&e.fall){e.vy=Math.min(6,(e.vy||0)+GRAV);moveEnt(e);e.vx*=0.96;if(e.onGround){e.fall=false;e.vx=0;e.vy=0}}
     if(e.type==='asb'){if(e.kind!=='debris'&&e.t%45===0)parts.push({x:e.x+3+rnd()*8,y:e.y,vx:(rnd()-.5)*0.3,vy:-0.25,t:60,col:ASB[e.kind].pal.F,g:0,fibre:true})}
     else{e.vy=Math.min(6,e.vy+GRAV);if(moveEnt(e))e.vx*=-1;
+      if(e.cannon&&!mesoT&&--e.ct<=0){const dx=p.x-e.x;if(Math.abs(dx)<190&&Math.abs(p.y-e.y)<36&&e.x>camX-10&&e.x<camX+W+10)fireFlock(e);else e.ct=30}
       if(e.onGround){const fx=e.vx>0?e.x+e.w+1:e.x-1;if(!solidAt(fx,e.y+e.h+2))e.vx*=-1}
       if(e.y>H+40)e.dead=true}
     if(!e.dead&&p.vac>0&&e.type==='asb'){const dx=p.x+5-(e.x+7),dy=p.y+8-(e.y+5),d=Math.hypot(dx,dy)||1;
@@ -1063,6 +1070,7 @@ function update(){
     if(h.grav)h.vy=Math.min(6,h.vy+h.grav);h.x+=h.vx;h.y+=h.vy;if(h.rot!==undefined)h.rot+=0.25;
     if(h.kind==='bale'&&solids.some(o=>!o.oneway&&o.kind!=='ground'&&ov(h,o))){h.dead=true;burst(h.x+7,h.y+7,'#e8d27a',12)}
     if(h.kind==='chalk'&&solids.some(o=>!o.oneway&&ov(h,o))){h.dead=true;burst(h.x+3,h.y+2,'#ffffff',6)}
+    if(h.kind==='flock'){h.y+=Math.sin((h.life+h.ph)*0.18)*0.35;if(frameN%6===0)parts.push({x:h.x+4,y:h.y+3,vx:-h.vx*0.1,vy:-0.1,t:30,col:'rgba(230,226,214,0.8)',g:0,fibre:true});if(solids.some(o=>!o.oneway&&o.kind!=='ground'&&ov(h,o))){h.dead=true;burst(h.x+4,h.y+3,'#e6e2d6',8)}}
     if(h.kind==='shock'){if(solids.some(o=>!o.oneway&&o.kind!=='ground'&&ov(h,o)))h.dead=true;if(frameN%3===0)parts.push({x:h.x+rnd()*10,y:GY-2,vx:0,vy:-1,t:14,col:'#cfc6ae',g:0.05})}
     if(h.kind==='rock'||h.kind==='drop'){for(const o of solids)if(!o.oneway&&ov(h,o)){h.dead=true;
         if(h.kind==='drop'&&rnd()<0.5&&o.y>=40){enemies.push({type:'asb',kind:h.ak,x:h.x-1,y:o.y-10,w:14,h:10,hp:1,t:0,flash:0})}
@@ -1381,6 +1389,7 @@ function drawEnemy(e){
   else{const s=(e.angry?MON_ANGRY:MON)[Math.floor(e.t/10)%2];if(e.vx<0){ctx.save();ctx.translate(X+15,Y);ctx.scale(-1,1);ctx.drawImage(s,0,0);ctx.restore()}else ctx.drawImage(s,X-1,Y);
     if(e.t%70<4)parts.push({x:X+(e.vx>0?13:1),y:Y+8,vx:e.vx*0.2,vy:-0.2,t:24,col:'#c8cdd6',g:0});
     if(e.flash&&e.flash%2){ctx.globalAlpha=0.7;rect(X-1,Y,16,20,'#ff4fa0');ctx.globalAlpha=1}
+    if(e.cannon){const d=e.vx<0?-1:1,cx=d>0?X+10:X-6;rect(cx,Y+6,10,4,'#4a505a');rect(cx+(d>0?8:0),Y+5,2,6,'#2a2e35');rect(cx+3,Y+6,2,4,'#ff7a1a');if(e.ct<24&&frameN%6<3){rect(d>0?cx+10:cx-2,Y+6,2,4,'#ffd04a')}}
     if(e.hp===1)rect(X+2,Y-4,10,2,'#ff3b4f')}
 }
 function drawNpc(n){
@@ -1399,6 +1408,7 @@ function drawHazard(h){
   else if(h.kind==='drop'||h.kind==='rock'){const s=ASB[h.ak].spr;if(h.kind==='rock')ctx.drawImage(s,X-3,Y-2,12,9);else ctx.drawImage(s,X-1,Y)}
   else if(h.kind==='bale'){ctx.save();ctx.translate(X+7,Y+7);ctx.rotate(h.rot*0.5*Math.sign(h.vx||1));disc(0,0,7,'#d9c06a');disc(0,0,5,'#e8d27a');rect(-7,-1,14,2,'#b89a45');rect(-1,-7,2,14,'#b89a45');disc(0,0,1,'#8a6f2a');ctx.restore()}
   else if(h.kind==='chalk'){ctx.save();ctx.translate(X+3,Y+2);ctx.rotate(h.rot);rect(-3,-2,6,4,'#ffffff');rect(-3,-2,2,4,'#e33b3b');ctx.restore()}
+  else if(h.kind==='flock'){const j=(frameN>>2)&1;disc(X+2,Y+3,2.5,'#d8d3c4');disc(X+5,Y+2+j,3,'#efebe0');disc(X+7,Y+4-j,2,'#c9c3b2');rect(X+3,Y+1,1,1,'#ffffff');rect(X+6,Y+4,1,1,'#a8a294')}
   else if(h.kind==='debris'){ctx.save();ctx.translate(X+6,Y+2);ctx.rotate(h.rot);rect(-6,-2,12,4,'#cfcabb');for(let i=-6;i<6;i+=3)rect(i,-2,1,4,'#9e9887');ctx.restore()}
 }
 function drawBoss(){
@@ -1414,7 +1424,7 @@ function hud(){
   rect(0,0,W,16,'rgba(8,9,14,0.75)');
   for(let i=0;i<MAX_LIVES;i++)ctx.drawImage(i<p.hp?HEART:HEART0,6+i*9,5);
   ctx.save();ctx.translate(58,8);drawTool(0,-1,1);ctx.restore();text('x'+p.ammo,72,5,p.ammo>=MAX_AMMO?'#f5c400':p.ammo?'#ff7a1a':'#6b7080');
-  text(shed?'BONUS SHED':(worldIdx()+1)+'-'+stageN()+' '+WD.name,W/2+6,5,'#f5c400',6,'center');
+  text(shed?'BONUS SHED':(worldIdx()+1)+'-'+stageN()+' '+WD.name+(loopN()?' · LAP '+lapN():''),W/2+6,5,'#f5c400',6,'center');
   text(String(score).padStart(7,'0'),W-6,5,'#ebe6d6',8,'right');
   if(mult>1)text('x'+mult,W-66,5,'#f5c400',8,'right');
   {const left=enemies.filter(e=>e.type==='asb'&&e.kind!=='debris').length;ctx.drawImage(ASB.chrysotile.spr,104,4,10,7);text(String(left),117,5,left?'#ebe6d6':'#5bd17a',6)}
@@ -1521,7 +1531,7 @@ async function sbLoad(){
   const r=await fetch(SB.url+'/rest/v1/scores?select=id,tag,team,best,reached,runs&order=best.desc&limit=300',{headers:sbHeaders(),cache:'no-store'});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const rows=await r.json();
-  board.docs=(Array.isArray(rows)?rows:[]).map(v=>({id:String(v.id),tag:v.tag,team:v.team,best:+v.best||0,reached:typeof v.reached==='string'?v.reached.slice(0,6):'',runs:+v.runs||0}));
+  board.docs=(Array.isArray(rows)?rows:[]).map(v=>({id:String(v.id),tag:v.tag,team:v.team,best:+v.best||0,reached:typeof v.reached==='string'?v.reached.slice(0,12):'',runs:+v.runs||0}));
   board.status='ready';renderBoard();
 }
 async function refreshBoard(){if(!SB)return;loadWeek();try{await sbLoad()}catch(e){if(board.status!=='ready'){board.status='error';renderBoard()}}}
@@ -1537,7 +1547,7 @@ function renderBoard(){
       const rk=document.createElement('span');rk.className='rk';rk.textContent='#'+(i+1);
       const who=document.createElement('span');who.className='who';const code=String(d.reached||'').split(' ')[1]||'';const av=avatarSrc(code);if(av){const im=document.createElement('img');im.className='av';im.src=av;im.alt='';im.width=24;im.height=32;who.appendChild(im)}const b=document.createElement('b');b.textContent=cleanTag(d.tag)+(d.id===board.uid?' (you)':'');who.appendChild(b);
       if(cleanTeam(d.team)){const t=document.createElement('span');t.textContent=cleanTeam(d.team);who.appendChild(t)}
-      const pts=document.createElement('span');pts.className='pts';pts.textContent=(d.best|0).toLocaleString();const sm=document.createElement('small');const rp=String(d.reached||'1-1').split(' '),rn={L:'Lab tech',S:'Surveyor',A:'Assessor'}[rp[1]]||'Original hero';sm.textContent=(rn?rn+' · ':'')+'reached '+rp[0]+(d.runs?' · '+d.runs+' run'+(d.runs>1?'s':''):'');pts.appendChild(sm);
+      const pts=document.createElement('span');pts.className='pts';pts.textContent=(d.best|0).toLocaleString();const sm=document.createElement('small');const rp=String(d.reached||'1-1').split(' '),rn={L:'Lab tech',S:'Surveyor',A:'Assessor',G:'Geoscientist'}[rp[1]]||'Original hero',lap=/^L\d+$/.test(rp[2]||'')?' · lap '+rp[2].slice(1):'';sm.textContent=(rn?rn+' · ':'')+'reached '+rp[0]+lap+(d.runs?' · '+d.runs+' run'+(d.runs>1?'s':''):'');pts.appendChild(sm);
       li.append(rk,who,pts);list.appendChild(li)});
     note.textContent="Each player's best run counts. Your entry is tied to this device and browser.";
   } else {
@@ -1565,7 +1575,7 @@ let lastRun=null;try{lastRun=JSON.parse(LS.get('fhLastRun')||'null')}catch(e){}
 const ROLE_BY_CODE={L:'labtech',S:'surveyor',A:'assessor',G:'geo'};
 function bestRun(){
   const me=board.docs.find(d=>d.id===pid);
-  if(me){const rp=String(me.reached||'1-1').split(' '),w=parseInt(rp[0],10)||1;return{score:me.best,code:rp[1]||'',reached:rp[0],world:(WORLDS[w-1]||WORLDS[0]).name,tag:cleanTag(me.tag),team:cleanTeam(me.team)}}
+  if(me){const rp=String(me.reached||'1-1').split(' '),w=parseInt(rp[0],10)||1;return{score:me.best,code:rp[1]||'',reached:rp[0]+(/^L\d+$/.test(rp[2]||'')?' LAP '+rp[2].slice(1):''),world:(WORLDS[w-1]||WORLDS[0]).name,tag:cleanTag(me.tag),team:cleanTeam(me.team)}}
   if(lastRun&&lastRun.score>=hi)return lastRun;
   return hi?{score:hi,code:ROLES[role].code,reached:'',world:'',tag:cleanTag(LS.get('fhTag')||''),team:cleanTeam(LS.get('fhTeam')||'')}:null;
 }
@@ -1655,10 +1665,10 @@ function renderWeek(rows){
 // posting
 let postBusy=false;
 function reachedBase(){return(worldIdx()+1)+'-'+stageN()}
-function reachedStr(){return reachedBase()+' '+ROLES[role].code}
+function reachedStr(){return reachedBase()+' '+ROLES[role].code+(loopN()?' L'+lapN():'')}
 function openPost(title){
   $('postTitle').textContent=title;
-  $('postScore').textContent='SCORE '+score.toLocaleString()+'  ·  REACHED '+reachedBase()+'  ·  '+ROLES[role].name;
+  $('postScore').textContent='SCORE '+score.toLocaleString()+'  ·  REACHED '+reachedBase()+(loopN()?' (LAP '+lapN()+')':'')+'  ·  '+ROLES[role].name;
   $('tagIn').value=LS.get('fhTag')||'';$('teamIn').value=LS.get('fhTeam')||'';
   $('postMsg').textContent='';$('postMsg').className='msg';$('postBtn').disabled=false;
   if(!SB)$('postMsg').textContent="The team scoreboard isn't connected, so this saves on this device only.";
